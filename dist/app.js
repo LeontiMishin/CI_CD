@@ -12,6 +12,17 @@ const error_handler_1 = require("./middleware/error-handler");
 const not_found_1 = require("./middleware/not-found");
 exports.app = (0, express_1.default)();
 exports.app.use(express_1.default.json());
+exports.app.get("/", (_request, response) => {
+    response.status(200).json({
+        data: {
+            name: "REST API and Books",
+            status: "ok",
+            docs: "/api-docs",
+            health: "/health",
+            books: "/api/v1/books"
+        }
+    });
+});
 exports.app.get("/health", (_request, response) => {
     response.status(200).json({
         data: {
