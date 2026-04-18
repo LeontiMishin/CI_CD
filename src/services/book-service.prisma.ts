@@ -10,7 +10,11 @@ const bookInclude = {
   author: true,
   publisher: true,
   genres: true,
-  reviews: true
+  reviews: {
+    where: {
+      deletedAt: null
+    }
+  }
 } satisfies Prisma.BookInclude;
 
 type PrismaBookWithRelations = Prisma.BookGetPayload<{
@@ -86,6 +90,7 @@ const getSortDirection = (query: ListBooksQuery): Prisma.SortOrder =>
   (query.order ?? query.sortOrder ?? "asc") === "desc" ? "desc" : "asc";
 
 const buildWhereClause = (query: ListBooksQuery): Prisma.BookWhereInput => ({
+  deletedAt: null,
   ...(query.title
     ? {
         title: {
@@ -174,8 +179,8 @@ export const listBooks = async (query: ListBooksQuery) => {
 };
 
 export const getBookById = async (id: number): Promise<BookWithRelations> => {
-  const book = await prisma.book.findUnique({
-    where: { id },
+  const book = await prisma.book.findFirst({
+    where: { id, deletedAt: null },
     include: bookInclude
   });
 
@@ -209,8 +214,8 @@ export const createBook = async (input: CreateBookInput): Promise<BookWithRelati
 };
 
 export const updateBook = async (id: number, input: UpdateBookInput): Promise<BookWithRelations> => {
-  const existingBook = await prisma.book.findUnique({
-    where: { id },
+  const existingBook = await prisma.book.findFirst({
+    where: { id, deletedAt: null },
     include: { genres: true }
   });
 
@@ -245,9 +250,17 @@ export const updateBook = async (id: number, input: UpdateBookInput): Promise<Bo
 };
 
 export const deleteBook = async (id: number): Promise<void> => {
-  const deleted = await prisma.book.deleteMany({
-    where: { id }
-  });
+  const deletedAt = new Date();
+  const [deleted] = await prisma.$transaction([
+    prisma.book.updateMany({
+      where: { id, deletedAt: null },
+      data: { deletedAt }
+    }),
+    prisma.review.updateMany({
+      where: { bookId: id, deletedAt: null },
+      data: { deletedAt }
+    })
+  ]);
 
   if (deleted.count === 0) {
     throw new AppError(404, "Book not found");
@@ -255,7 +268,7 @@ export const deleteBook = async (id: number): Promise<void> => {
 };
 
 export const createReview = async (bookId: number, input: CreateReviewInput): Promise<Review> => {
-  const bookExists = await prisma.book.count({ where: { id: bookId } });
+  const bookExists = await prisma.book.count({ where: { id: bookId, deletedAt: null } });
 
   if (bookExists === 0) {
     throw new AppError(404, "Book not found");
@@ -274,7 +287,7 @@ export const createReview = async (bookId: number, input: CreateReviewInput): Pr
 };
 
 export const getBookReviews = async (bookId: number, query?: ReviewListQuery): Promise<Review[]> => {
-  const bookExists = await prisma.book.count({ where: { id: bookId } });
+  const bookExists = await prisma.book.count({ where: { id: bookId, deletedAt: null } });
 
   if (bookExists === 0) {
     throw new AppError(404, "Book not found");
@@ -283,6 +296,7 @@ export const getBookReviews = async (bookId: number, query?: ReviewListQuery): P
   const bookReviews = await prisma.review.findMany({
     where: {
       bookId,
+      deletedAt: null,
       ...(query?.rating ? { rating: query.rating } : {})
     },
     orderBy: { createdAt: query?.order === "asc" ? "asc" : "desc" }
@@ -294,14 +308,14 @@ export const getBookReviews = async (bookId: number, query?: ReviewListQuery): P
 export const getAverageRating = async (
   bookId: number
 ): Promise<{ bookId: number; averageRating: number; reviewCount: number }> => {
-  const bookExists = await prisma.book.count({ where: { id: bookId } });
+  const bookExists = await prisma.book.count({ where: { id: bookId, deletedAt: null } });
 
   if (bookExists === 0) {
     throw new AppError(404, "Book not found");
   }
 
   const result = await prisma.review.aggregate({
-    where: { bookId },
+    where: { bookId, deletedAt: null },
     _avg: { rating: true },
     _count: { rating: true }
   });
@@ -314,8 +328,8 @@ export const getAverageRating = async (
 };
 
 export const getReviewById = async (id: number): Promise<Review> => {
-  const review = await prisma.review.findUnique({
-    where: { id }
+  const review = await prisma.review.findFirst({
+    where: { id, deletedAt: null }
   });
 
   if (!review) {
@@ -326,6 +340,14 @@ export const getReviewById = async (id: number): Promise<Review> => {
 };
 
 export const updateReview = async (id: number, input: UpdateReviewInput): Promise<Review> => {
+  const existingReview = await prisma.review.findFirst({
+    where: { id, deletedAt: null }
+  });
+
+  if (!existingReview) {
+    throw new AppError(404, "Review not found");
+  }
+
   const review = await prisma.review.update({
     where: { id },
     data: {
@@ -339,8 +361,9 @@ export const updateReview = async (id: number, input: UpdateReviewInput): Promis
 };
 
 export const deleteReview = async (id: number): Promise<void> => {
-  const deleted = await prisma.review.deleteMany({
-    where: { id }
+  const deleted = await prisma.review.updateMany({
+    where: { id, deletedAt: null },
+    data: { deletedAt: new Date() }
   });
 
   if (deleted.count === 0) {

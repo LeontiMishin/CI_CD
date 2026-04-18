@@ -1,5 +1,4 @@
 import type { NextFunction, Request, Response } from "express";
-import { Prisma } from "@prisma/client";
 import { ZodError } from "zod";
 
 export class AppError extends Error {
@@ -23,6 +22,13 @@ export const errorHandler = (
   response: Response,
   _next: NextFunction
 ): void => {
+  const prismaCode =
+    error.name === "PrismaClientKnownRequestError" &&
+    "code" in error &&
+    typeof error.code === "string"
+      ? error.code
+      : null;
+
   if (error instanceof ZodError) {
     response.status(400).json({
       error: "Validation failed",
@@ -42,40 +48,38 @@ export const errorHandler = (
     return;
   }
 
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    if (error.code === "P2002") {
-      response.status(409).json({
-        error: "Validation failed",
-        details: [
-          {
-            field: "unique",
-            message: "Unique constraint failed"
-          }
-        ]
-      });
-      return;
-    }
+  if (prismaCode === "P2002") {
+    response.status(409).json({
+      error: "Validation failed",
+      details: [
+        {
+          field: "unique",
+          message: "Unique constraint failed"
+        }
+      ]
+    });
+    return;
+  }
 
-    if (error.code === "P2003") {
-      response.status(400).json({
-        error: "Validation failed",
-        details: [
-          {
-            field: "relation",
-            message: "Related entity does not exist"
-          }
-        ]
-      });
-      return;
-    }
+  if (prismaCode === "P2003") {
+    response.status(400).json({
+      error: "Validation failed",
+      details: [
+        {
+          field: "relation",
+          message: "Related entity does not exist"
+        }
+      ]
+    });
+    return;
+  }
 
-    if (error.code === "P2025") {
-      response.status(404).json({
-        error: "Resource not found",
-        details: []
-      });
-      return;
-    }
+  if (prismaCode === "P2025") {
+    response.status(404).json({
+      error: "Resource not found",
+      details: []
+    });
+    return;
   }
 
   response.status(500).json({

@@ -5,10 +5,16 @@ import { createPaginatedResponse } from "../utils/pagination";
 import type { CreateBookInput, ListBooksQuery, UpdateBookInput } from "../validators/book-schemas";
 import type { CreateReviewInput, ReviewListQuery, UpdateReviewInput } from "../validators/review-schemas";
 
+type StoredBook = (typeof books)[number];
+type StoredReview = (typeof reviews)[number];
+
 const generateId = (existingItems: Array<{ id: number }>): number => {
   const maxId = existingItems.reduce((currentMax, item) => Math.max(currentMax, item.id), 0);
   return maxId + 1;
 };
+
+const isActiveBook = (book: StoredBook): boolean => book.deletedAt === null;
+const isActiveReview = (review: StoredReview): boolean => review.deletedAt === null;
 
 const findAuthorFullNameById = (authorId: number): string => {
   const author = authors.find((item) => item.id === authorId);
@@ -26,12 +32,35 @@ const hasGenreName = (book: Book, genreName: string): boolean =>
     return genre?.name.toLowerCase() === genreName.toLowerCase();
   });
 
-const mapBookWithRelations = (book: Book): BookWithRelations => ({
-  ...book,
+const mapReview = (review: StoredReview): Review => ({
+  id: review.id,
+  bookId: review.bookId,
+  userName: review.userName,
+  rating: review.rating,
+  comment: review.comment,
+  createdAt: review.createdAt
+});
+
+const mapBookWithRelations = (book: StoredBook): BookWithRelations => ({
+  id: book.id,
+  title: book.title,
+  isbn: book.isbn,
+  publishedYear: book.publishedYear,
+  pageCount: book.pageCount,
+  language: book.language,
+  description: book.description,
+  coverImage: book.coverImage,
+  authorId: book.authorId,
+  publisherId: book.publisherId,
+  genres: book.genres,
+  createdAt: book.createdAt,
+  updatedAt: book.updatedAt,
   author: authors.find((author) => author.id === book.authorId) ?? null,
   publisher: publishers.find((publisher) => publisher.id === book.publisherId) ?? null,
   genreDetails: genres.filter((genre) => book.genres.includes(genre.id)),
-  reviews: reviews.filter((review) => review.bookId === book.id)
+  reviews: reviews
+    .filter((review) => review.bookId === book.id && isActiveReview(review))
+    .map((review) => mapReview(review))
 });
 
 const assertRelationsExist = (authorId: number, publisherId: number, genreIds: number[]): void => {
@@ -62,6 +91,7 @@ export const listBooks = async (query: ListBooksQuery) => {
   const sortDirection = query.order ?? query.sortOrder ?? "asc";
 
   const filteredBooks = books
+    .filter((book) => isActiveBook(book))
     .filter((book) => {
       const titleMatch = query.title
         ? book.title.toLowerCase().includes(query.title.toLowerCase())
@@ -98,7 +128,7 @@ export const listBooks = async (query: ListBooksQuery) => {
 };
 
 export const getBookById = async (id: number): Promise<BookWithRelations> => {
-  const book = books.find((item) => item.id === id);
+  const book = books.find((item) => item.id === id && isActiveBook(item));
 
   if (!book) {
     throw new AppError(404, "Book not found");
@@ -118,11 +148,12 @@ export const createBook = async (input: CreateBookInput): Promise<BookWithRelati
   }
 
   const now = new Date();
-  const newBook: Book = {
+  const newBook: StoredBook = {
     id: generateId(books),
     ...input,
     createdAt: now,
-    updatedAt: now
+    updatedAt: now,
+    deletedAt: null
   };
 
   books.push(newBook);
@@ -131,7 +162,7 @@ export const createBook = async (input: CreateBookInput): Promise<BookWithRelati
 };
 
 export const updateBook = async (id: number, input: UpdateBookInput): Promise<BookWithRelations> => {
-  const bookIndex = books.findIndex((book) => book.id === id);
+  const bookIndex = books.findIndex((book) => book.id === id && isActiveBook(book));
 
   if (bookIndex === -1) {
     throw new AppError(404, "Book not found");
@@ -153,7 +184,7 @@ export const updateBook = async (id: number, input: UpdateBookInput): Promise<Bo
     }
   }
 
-  const updatedBook: Book = {
+  const updatedBook: StoredBook = {
     ...currentBook,
     ...input,
     updatedAt: new Date()
@@ -165,42 +196,51 @@ export const updateBook = async (id: number, input: UpdateBookInput): Promise<Bo
 };
 
 export const deleteBook = async (id: number): Promise<void> => {
-  const bookIndex = books.findIndex((book) => book.id === id);
+  const bookIndex = books.findIndex((book) => book.id === id && isActiveBook(book));
 
   if (bookIndex === -1) {
     throw new AppError(404, "Book not found");
   }
 
-  books.splice(bookIndex, 1);
+  const deletedAt = new Date();
 
-  for (let index = reviews.length - 1; index >= 0; index -= 1) {
-    if (reviews[index].bookId === id) {
-      reviews.splice(index, 1);
+  books[bookIndex] = {
+    ...books[bookIndex],
+    deletedAt
+  };
+
+  for (let index = 0; index < reviews.length; index += 1) {
+    if (reviews[index].bookId === id && isActiveReview(reviews[index])) {
+      reviews[index] = {
+        ...reviews[index],
+        deletedAt
+      };
     }
   }
 };
 
 export const createReview = async (bookId: number, input: CreateReviewInput): Promise<Review> => {
-  const bookExists = books.some((book) => book.id === bookId);
+  const bookExists = books.some((book) => book.id === bookId && isActiveBook(book));
 
   if (!bookExists) {
     throw new AppError(404, "Book not found");
   }
 
-  const review: Review = {
+  const review: StoredReview = {
     id: generateId(reviews),
     bookId,
     ...input,
-    createdAt: new Date()
+    createdAt: new Date(),
+    deletedAt: null
   };
 
   reviews.push(review);
 
-  return review;
+  return mapReview(review);
 };
 
 export const getBookReviews = async (bookId: number, query?: ReviewListQuery): Promise<Review[]> => {
-  const bookExists = books.some((book) => book.id === bookId);
+  const bookExists = books.some((book) => book.id === bookId && isActiveBook(book));
 
   if (!bookExists) {
     throw new AppError(404, "Book not found");
@@ -212,12 +252,14 @@ export const getBookReviews = async (bookId: number, query?: ReviewListQuery): P
     .filter((review) => {
       const bookMatch = review.bookId === bookId;
       const ratingMatch = query?.rating ? review.rating === query.rating : true;
+      const activeMatch = isActiveReview(review);
 
-      return bookMatch && ratingMatch;
+      return bookMatch && ratingMatch && activeMatch;
     })
     .sort((leftReview, rightReview) => {
       return (leftReview.createdAt.getTime() - rightReview.createdAt.getTime()) * sortDirection;
-    });
+    })
+    .map((review) => mapReview(review));
 };
 
 export const getAverageRating = async (
@@ -244,38 +286,41 @@ export const getAverageRating = async (
 };
 
 export const getReviewById = async (id: number): Promise<Review> => {
-  const review = reviews.find((item) => item.id === id);
+  const review = reviews.find((item) => item.id === id && isActiveReview(item));
 
   if (!review) {
     throw new AppError(404, "Review not found");
   }
 
-  return review;
+  return mapReview(review);
 };
 
 export const updateReview = async (id: number, input: UpdateReviewInput): Promise<Review> => {
-  const reviewIndex = reviews.findIndex((review) => review.id === id);
+  const reviewIndex = reviews.findIndex((review) => review.id === id && isActiveReview(review));
 
   if (reviewIndex === -1) {
     throw new AppError(404, "Review not found");
   }
 
-  const updatedReview: Review = {
+  const updatedReview: StoredReview = {
     ...reviews[reviewIndex],
     ...input
   };
 
   reviews[reviewIndex] = updatedReview;
 
-  return updatedReview;
+  return mapReview(updatedReview);
 };
 
 export const deleteReview = async (id: number): Promise<void> => {
-  const reviewIndex = reviews.findIndex((review) => review.id === id);
+  const reviewIndex = reviews.findIndex((review) => review.id === id && isActiveReview(review));
 
   if (reviewIndex === -1) {
     throw new AppError(404, "Review not found");
   }
 
-  reviews.splice(reviewIndex, 1);
+  reviews[reviewIndex] = {
+    ...reviews[reviewIndex],
+    deletedAt: new Date()
+  };
 };

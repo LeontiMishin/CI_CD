@@ -1,5 +1,8 @@
 import type { Author, Book, Genre, Publisher, Review } from "../models/entities";
 
+type StoredBook = Book & { deletedAt: Date | null };
+type StoredReview = Review & { deletedAt: Date | null };
+
 const baseTimestamp = new Date("2026-03-17T10:00:00.000Z");
 
 export const authors: Author[] = [
@@ -103,7 +106,7 @@ export const genres: Genre[] = [
   { id: 6, name: "Satire" }
 ];
 
-export const books: Book[] = [
+export const books: StoredBook[] = [
   {
     id: 1,
     title: "1984",
@@ -116,7 +119,8 @@ export const books: Book[] = [
     publisherId: 1,
     genres: [1],
     createdAt: baseTimestamp,
-    updatedAt: baseTimestamp
+    updatedAt: baseTimestamp,
+    deletedAt: null
   },
   {
     id: 2,
@@ -130,7 +134,8 @@ export const books: Book[] = [
     publisherId: 1,
     genres: [6],
     createdAt: baseTimestamp,
-    updatedAt: baseTimestamp
+    updatedAt: baseTimestamp,
+    deletedAt: null
   },
   {
     id: 3,
@@ -144,7 +149,8 @@ export const books: Book[] = [
     publisherId: 1,
     genres: [2],
     createdAt: baseTimestamp,
-    updatedAt: baseTimestamp
+    updatedAt: baseTimestamp,
+    deletedAt: null
   },
   {
     id: 4,
@@ -158,7 +164,8 @@ export const books: Book[] = [
     publisherId: 2,
     genres: [3],
     createdAt: baseTimestamp,
-    updatedAt: baseTimestamp
+    updatedAt: baseTimestamp,
+    deletedAt: null
   },
   {
     id: 5,
@@ -172,7 +179,8 @@ export const books: Book[] = [
     publisherId: 2,
     genres: [4],
     createdAt: baseTimestamp,
-    updatedAt: baseTimestamp
+    updatedAt: baseTimestamp,
+    deletedAt: null
   },
   {
     id: 6,
@@ -186,7 +194,8 @@ export const books: Book[] = [
     publisherId: 4,
     genres: [4],
     createdAt: baseTimestamp,
-    updatedAt: baseTimestamp
+    updatedAt: baseTimestamp,
+    deletedAt: null
   },
   {
     id: 7,
@@ -200,7 +209,8 @@ export const books: Book[] = [
     publisherId: 4,
     genres: [4],
     createdAt: baseTimestamp,
-    updatedAt: baseTimestamp
+    updatedAt: baseTimestamp,
+    deletedAt: null
   },
   {
     id: 8,
@@ -214,7 +224,8 @@ export const books: Book[] = [
     publisherId: 1,
     genres: [5],
     createdAt: baseTimestamp,
-    updatedAt: baseTimestamp
+    updatedAt: baseTimestamp,
+    deletedAt: null
   },
   {
     id: 9,
@@ -228,7 +239,8 @@ export const books: Book[] = [
     publisherId: 1,
     genres: [5],
     createdAt: baseTimestamp,
-    updatedAt: baseTimestamp
+    updatedAt: baseTimestamp,
+    deletedAt: null
   },
   {
     id: 10,
@@ -243,7 +255,8 @@ export const books: Book[] = [
     publisherId: 3,
     genres: [3],
     createdAt: baseTimestamp,
-    updatedAt: baseTimestamp
+    updatedAt: baseTimestamp,
+    deletedAt: null
   },
   {
     id: 11,
@@ -257,7 +270,8 @@ export const books: Book[] = [
     publisherId: 3,
     genres: [6, 3],
     createdAt: baseTimestamp,
-    updatedAt: baseTimestamp
+    updatedAt: baseTimestamp,
+    deletedAt: null
   },
   {
     id: 12,
@@ -271,23 +285,24 @@ export const books: Book[] = [
     publisherId: 1,
     genres: [2],
     createdAt: baseTimestamp,
-    updatedAt: baseTimestamp
+    updatedAt: baseTimestamp,
+    deletedAt: null
   }
 ];
 
-export const reviews: Review[] = [
-  { id: 1, bookId: 1, userName: "Anna", rating: 5, comment: "Still frighteningly relevant.", createdAt: baseTimestamp },
-  { id: 2, bookId: 1, userName: "Mark", rating: 4, comment: "Bleak but brilliant.", createdAt: baseTimestamp },
-  { id: 3, bookId: 2, userName: "Sofia", rating: 5, comment: "Short, sharp and memorable.", createdAt: baseTimestamp },
-  { id: 4, bookId: 3, userName: "Liam", rating: 4, comment: "Classic for a reason.", createdAt: baseTimestamp },
-  { id: 5, bookId: 4, userName: "Noah", rating: 5, comment: "Dreamlike and unforgettable.", createdAt: baseTimestamp },
-  { id: 6, bookId: 4, userName: "Eva", rating: 4, comment: "Weird in the best way.", createdAt: baseTimestamp },
-  { id: 7, bookId: 5, userName: "Mia", rating: 4, comment: "Quietly heartbreaking.", createdAt: baseTimestamp },
-  { id: 8, bookId: 6, userName: "Daniel", rating: 5, comment: "Powerful and human.", createdAt: baseTimestamp },
-  { id: 9, bookId: 7, userName: "Helena", rating: 4, comment: "Strong voice and tension.", createdAt: baseTimestamp },
-  { id: 10, bookId: 8, userName: "Karl", rating: 3, comment: "Fun adventure, a little dated.", createdAt: baseTimestamp },
-  { id: 11, bookId: 9, userName: "Grete", rating: 5, comment: "Big imagination and scope.", createdAt: baseTimestamp },
-  { id: 12, bookId: 10, userName: "Rasmus", rating: 5, comment: "Very unique and atmospheric.", createdAt: baseTimestamp },
-  { id: 13, bookId: 10, userName: "Kati", rating: 4, comment: "A memorable Estonian fantasy.", createdAt: baseTimestamp },
-  { id: 14, bookId: 11, userName: "Tanel", rating: 4, comment: "Funny and unsettling.", createdAt: baseTimestamp }
+export const reviews: StoredReview[] = [
+  { id: 1, bookId: 1, userName: "Anna", rating: 5, comment: "Still frighteningly relevant.", createdAt: baseTimestamp, deletedAt: null },
+  { id: 2, bookId: 1, userName: "Mark", rating: 4, comment: "Bleak but brilliant.", createdAt: baseTimestamp, deletedAt: null },
+  { id: 3, bookId: 2, userName: "Sofia", rating: 5, comment: "Short, sharp and memorable.", createdAt: baseTimestamp, deletedAt: null },
+  { id: 4, bookId: 3, userName: "Liam", rating: 4, comment: "Classic for a reason.", createdAt: baseTimestamp, deletedAt: null },
+  { id: 5, bookId: 4, userName: "Noah", rating: 5, comment: "Dreamlike and unforgettable.", createdAt: baseTimestamp, deletedAt: null },
+  { id: 6, bookId: 4, userName: "Eva", rating: 4, comment: "Weird in the best way.", createdAt: baseTimestamp, deletedAt: null },
+  { id: 7, bookId: 5, userName: "Mia", rating: 4, comment: "Quietly heartbreaking.", createdAt: baseTimestamp, deletedAt: null },
+  { id: 8, bookId: 6, userName: "Daniel", rating: 5, comment: "Powerful and human.", createdAt: baseTimestamp, deletedAt: null },
+  { id: 9, bookId: 7, userName: "Helena", rating: 4, comment: "Strong voice and tension.", createdAt: baseTimestamp, deletedAt: null },
+  { id: 10, bookId: 8, userName: "Karl", rating: 3, comment: "Fun adventure, a little dated.", createdAt: baseTimestamp, deletedAt: null },
+  { id: 11, bookId: 9, userName: "Grete", rating: 5, comment: "Big imagination and scope.", createdAt: baseTimestamp, deletedAt: null },
+  { id: 12, bookId: 10, userName: "Rasmus", rating: 5, comment: "Very unique and atmospheric.", createdAt: baseTimestamp, deletedAt: null },
+  { id: 13, bookId: 10, userName: "Kati", rating: 4, comment: "A memorable Estonian fantasy.", createdAt: baseTimestamp, deletedAt: null },
+  { id: 14, bookId: 11, userName: "Tanel", rating: 4, comment: "Funny and unsettling.", createdAt: baseTimestamp, deletedAt: null }
 ];

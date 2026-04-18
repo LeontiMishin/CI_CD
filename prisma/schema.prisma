@@ -53,6 +53,7 @@ model Book {
   publisherId   Int
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime?
 
   author        Author    @relation(fields: [authorId], references: [id], onDelete: Restrict)
   publisher     Publisher @relation(fields: [publisherId], references: [id], onDelete: Restrict)
@@ -64,18 +65,21 @@ model Book {
   @@index([language])
   @@index([authorId])
   @@index([publisherId])
+  @@index([deletedAt])
 }
 
 model Review {
-  id        Int      @id @default(autoincrement())
-  bookId     Int
-  userName   String
-  rating     Int
-  comment    String
-  createdAt  DateTime @default(now())
+  id         Int      @id @default(autoincrement())
+  bookId      Int
+  userName    String
+  rating      Int
+  comment     String
+  createdAt   DateTime @default(now())
+  deletedAt   DateTime?
 
   book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
 
   @@index([bookId])
   @@index([rating])
+  @@index([deletedAt])
 }
