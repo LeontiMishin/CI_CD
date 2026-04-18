@@ -35,6 +35,51 @@ prisma/
 npm install
 ```
 
+## CI/CD
+
+This repository now includes:
+
+- GitHub Actions workflow: `.github/workflows/ci.yml`
+- Render Blueprint: `render.yaml`
+
+CI runs on every push to `master` and `main`, and on every pull request. The workflow:
+
+```bash
+npm ci
+npm run prisma:generate
+npm run typecheck
+npm run build
+```
+
+After build, GitHub Actions also starts the server and checks:
+
+```bash
+GET /health
+```
+
+Render is configured to deploy only after GitHub checks pass.
+
+## Render Deploy
+
+The default Render deployment uses mock mode, so it does not require PostgreSQL:
+
+- `DATA_SOURCE=mock`
+- start command: `npm start`
+- health check: `/health`
+
+To create the service on Render:
+
+1. Connect the GitHub repository to Render.
+2. Choose Blueprint deploy or point Render to the included `render.yaml`.
+3. Push to `master` or `main`.
+
+If you later want PostgreSQL mode on Render, set:
+
+- `DATA_SOURCE=postgres`
+- `DATABASE_URL=<your render postgres connection string>`
+
+and run Prisma migrations before deploy.
+
 ## OSA 1: Run Mock Version
 
 This mode does not need PostgreSQL.

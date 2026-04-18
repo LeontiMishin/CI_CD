@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: osa1-mock-data-api
+    runtime: node
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci && npm run prisma:generate && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: DATA_SOURCE
+        value: mock
+      - key: NODE_VERSION
+        value: 22.22.0

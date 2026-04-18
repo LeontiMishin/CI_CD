@@ -9,7 +9,7 @@ export const swaggerSpec = swaggerJSDoc({
     },
     servers: [
       {
-        url: "http://localhost:3000/api/v1"
+        url: "/api/v1"
       }
     ]
   },
