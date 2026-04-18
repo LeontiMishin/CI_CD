@@ -10,15 +10,7 @@ export const app = express();
 app.use(express.json());
 
 app.get("/", (_request, response) => {
-  response.status(200).json({
-    data: {
-      name: "REST API and Books",
-      status: "ok",
-      docs: "/api-docs",
-      health: "/health",
-      books: "/api/v1/books"
-    }
-  });
+  response.redirect("/api-docs");
 });
 
 app.get("/health", (_request, response) => {
